@@ -1,6 +1,6 @@
 services:
   app:
-    image: stac-utils/stac-fastapi-pgstac
+    image: ghcr.io/stac-utils/stac-fastapi-pgstac:latest
     build: .
     environment:
       - APP_HOST=0.0.0.0
@@ -20,10 +20,11 @@ services:
       - DB_MAX_CONN_SIZE=1
       - USE_API_HYDRATE=${USE_API_HYDRATE:-false}
       - ENABLE_TRANSACTIONS_EXTENSIONS=TRUE
+      - STAC_FASTAPI_SEARCH_LIMIT=1000
     volumes:
       - .:/app
     ports:
-      - 8082:8082
+      - "8082:8082"
     depends_on:
       - database
     command: bash -c "./wait-for-it.sh database:5432 && python -m stac_fastapi.pgstac.app"
@@ -40,6 +41,27 @@ services:
     ports:
       - "5439:5432"
     command: postgres -N 500
+
+  # --- HIER BEGINNT DER NEUE GEOSERVER-DIENST ---
+  geoserver:
+    image: kartoza/geoserver:2.24.2  # Die stabile Version, die wir gefunden haben
+    container_name: mein-geoserver  # Ein fester Name, um den Container leicht zu finden
+    ports:
+      - "8080:8080"  # Mappt Port 8080 des Containers auf Port 8080 deines Macs
+    volumes:
+      # Dies ist der wichtigste Teil für die Persistenz Ihrer GeoServer-Konfiguration!
+      - geoserver_data:/opt/geoserver/data_dir
+    environment:
+      # Setzt das Admin-Passwort beim ersten Start eines leeren Volumes
+      - GEOSERVER_ADMIN_PASSWORD=geoserver
+      - GEOSERVER_ADMIN_USER=admin
+      # Der Fix für die SSL-Zertifikatfehler (z.B. bei BaWü)
+      - EXTRA_JAVA_OPTS="-Dgeoserver.ssl.trust=all"
+    restart: unless-stopped # Nützlich: Startet den Container automatisch neu (z.B. nach einem Systemneustart)
+
+# --- HIER WIRD DAS BENANNTE VOLUME DEKLARIERT ---
+volumes:
+  geoserver_data:
 
 networks:
   default:

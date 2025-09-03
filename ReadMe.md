@@ -11,6 +11,18 @@ Make sure docker is up and running by typing:
 
 Then run: "docker compose up"
 
-The site should now be active at: http://0.0.0.0:8082
+The site should now be active at: http://localhost:8082
 
-To reach OpenApi: http://0.0.0.0:8082/api.html
+To reach OpenApi: http://localhost:8082/api.html
+
+To stop the docker container run "docker compose down"
+
+# Upload and Delete
+
+To delete a collection type
+curl -X DELETE http://localhost:8082/collections/dop20-germany
+
+
+# open Geoserver
+
+http://localhost:8080/geoserver
